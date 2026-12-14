@@ -1,0 +1,45 @@
+# ncurses (ports/ncurses): nothing in /bin. The terminfo database, which
+# curses programs read for $TERM: C4IX's own c4ix, and what a login over ssh
+# is likely to bring (tic's letter directories, as the host's /usr/share/terminfo).
+#@in /usr/share
+terminfo/:
+	a/:
+		ansi: c4ix-ncurses-ti-ansi
+	c/:
+		c4ix: c4ix-ncurses-ti-c4ix
+	d/:
+		dumb: c4ix-ncurses-ti-dumb
+	l/:
+		linux: c4ix-ncurses-ti-linux
+	p/:
+		putty: c4ix-ncurses-ti-putty
+		putty-256color: c4ix-ncurses-ti-putty-256color
+	s/:
+		screen: c4ix-ncurses-ti-screen
+		screen-256color: c4ix-ncurses-ti-screen-256color
+	t/:
+		tmux: c4ix-ncurses-ti-tmux
+		tmux-256color: c4ix-ncurses-ti-tmux-256color
+	v/:
+		vt100: c4ix-ncurses-ti-vt100
+		vt102: c4ix-ncurses-ti-vt102
+		vt220: c4ix-ncurses-ti-vt220
+	x/:
+		xterm: c4ix-ncurses-ti-xterm
+		xterm-256color: c4ix-ncurses-ti-xterm-256color
+		xterm-color: c4ix-ncurses-ti-xterm-color
+# ... and a few of ncurses's own test programs, all one program (nctest,
+# c4/tests/nctest.c) under each one's name, which test-ncurses runs
+#@in /usr/lib
+ncurses/:
+	test/:
+		nctest: c4ix-ncurses-nctest.c4r
+		demo_terminfo: ilink(/usr/lib/ncurses/test/nctest)
+		test_arrays: ilink(/usr/lib/ncurses/test/nctest)
+		hanoi: ilink(/usr/lib/ncurses/test/nctest)
+		knight: ilink(/usr/lib/ncurses/test/nctest)
+		testaddch: ilink(/usr/lib/ncurses/test/nctest)
+		background: ilink(/usr/lib/ncurses/test/nctest)
+		inserts: ilink(/usr/lib/ncurses/test/nctest)
+		lrtest: ilink(/usr/lib/ncurses/test/nctest)
+		firstlast: ilink(/usr/lib/ncurses/test/nctest)
