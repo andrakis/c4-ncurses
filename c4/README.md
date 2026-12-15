@@ -13,6 +13,7 @@ Upstream's files are as they are. The port is:
 | `c4-images.sh` | its part of c4's image builds: terminfo onto the disk, the library kept beside libc, the tests linked as one program; at 64 bits, all of it compiled again by lc64 |
 | `c4ix.vfs.txt` | its block of C4IX's manifest: `/usr/share/terminfo`, `/usr/lib/ncurses/test` |
 | `c4/units.txt` | the units: libncurses's, a list per directory, and the tests' |
+| `c4/disk-sources.txt` | which of these files C4IX's disk has in `/usr/ports/ncurses`: what is compiled, and the headers |
 | `c4/include`, `c4/ncurses` | what configure made (below) |
 | `c4/tests` | `test-ncurses` (its README.md), and `nctest.c`, the tests in one program |
 
