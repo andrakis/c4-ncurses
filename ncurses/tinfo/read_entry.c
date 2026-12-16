@@ -107,6 +107,9 @@ convert_32bits(const char *buf, NCURSES_INT2 *Numbers, int count)
 	    ch = UChar(*buf++);
 	    value |= (ch << (8 * j));
 	}
+	/* the sign is bit 31, also where "int" is wider (C4IX's 64 bits) */
+	if (ch & 0x80)
+	    value |= ~0x7fffffff;
 	if (value == -1)
 	    Numbers[i] = ABSENT_NUMERIC;
 	else if (value == -2)
