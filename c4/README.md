@@ -5,13 +5,16 @@ This branch, `c4`, is ncurses at upstream's tag `v6_6_20261205`
 port on top. c4 (andrakis/c4) has it as the submodule `ports/ncurses` and
 includes `c4.mk` from it (c4's `ports/README.md`).
 
-Upstream's files are as they are. The port is:
+Upstream's files are as they are but one: `ncurses/tinfo/read_entry.c` took an
+`int` to have 32 bits where it reads an entry's 32-bit numbers (those of the
+256-colour terminals, whose `pairs` is 65536), so at C4IX's 64 bits an absent
+number was 32767, not -1. The port is:
 
 | path | what it is |
 |---|---|
-| `c4.mk` | c4's rules: libncurses's units by c4lc (`.ncurses/libncurses.c4l`), the test programs (`.ncurses/test`), gcc's 32-bit build of the same (`ncurses-host`), the terminfo database (`ncurses-terminfo`), `test-ncurses` |
+| `c4.mk` | c4's rules: libncurses's units by c4lc, twice (`.ncurses/pic`, shared; `.ncurses/libncurses.c4l`, static), the test programs (`.ncurses/test`), gcc's 32-bit build of the same (`ncurses-host`), the terminfo database (`ncurses-terminfo`), `test-ncurses` |
 | `c4-images.sh` | its part of c4's image builds: terminfo onto the disk, the library kept beside libc, the tests linked as one program; at 64 bits, all of it compiled again by lc64 |
-| `c4ix.vfs.txt` | its block of C4IX's manifest: `/usr/share/terminfo`, `/usr/lib/ncurses/test` |
+| `c4ix.vfs.txt` | its block of C4IX's manifest: `/lib/libncurses.c4s`, `/usr/share/terminfo`, `/usr/lib/ncurses/test` |
 | `c4/units.txt` | the units: libncurses's, a list per directory, and the tests' |
 | `c4/disk-sources.txt` | which of these files C4IX's disk has in `/usr/ports/ncurses`: what is compiled, and the headers |
 | `c4/include`, `c4/ncurses` | what configure made (below) |
@@ -21,11 +24,15 @@ Upstream's files are as they are. The port is:
 
 - **libncurses**, narrow characters only: no ncursesw (wide characters and UTF-8
   come later), no termcap file, no tic or infocmp. 144 units, compiled by c4lc
-  against C4IX's libc, every one into one object, `libncurses.c4l`, which a
-  program links whole: c4rlink keeps only what it reaches. A program that calls
-  `initscr` comes to about 650 KB. It is not a shared library (`/lib/*.c4s`) yet:
-  a `-fpic` library may not use another's globals, and ncurses uses libc's
-  `stdin` and `stdout`.
+  against C4IX's libc. It is a shared library, `/lib/libncurses.c4s`: compiled
+  `-fpic`, its code is loaded once, and each program has its own copy of its
+  data. A `-fpic` library may use another's functions but not its globals, so
+  with `-D __C4IX_SHLIB` c4's `libc.h` gives it libc's `stdin`, `stdout` and
+  `stderr` by function. A program links it as it links libc:
+  `c4rlink32 prog.c4o -l $PB/lib/libncurses.c4s -l $PB/lib/libc.c4s`.
+  It is also there as a static library, `libncurses.c4l`, every unit in one
+  object, which a program links whole: c4rlink keeps only what it reaches,
+  about 650 KB of it for a program that calls `initscr`.
 - **The terminfo database**, `/usr/share/terminfo`: compiled by the build host's
   own `tic`, from C4IX's `c4ix` entry (c4's `src/c4ix/terminfo/c4ix.ti`) and,
   from this ncurses's `misc/terminfo.src`, the terminals a login over ssh is

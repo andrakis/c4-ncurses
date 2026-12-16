@@ -1,6 +1,9 @@
 # ncurses (ports/ncurses): nothing in /bin. The terminfo database, which
 # curses programs read for $TERM: C4IX's own c4ix, and what a login over ssh
 # is likely to bring (tic's letter directories, as the host's /usr/share/terminfo).
+# And the library, shared: what a program linked with it loads.
+#@in /lib
+libncurses.c4s: c4ix-ncurses-libncurses.c4s
 #@in /usr/share
 terminfo/:
 	a/:

@@ -4,8 +4,11 @@
 #  - The terminfo database, compiled by the host's tic (c4.mk's ncurses-terminfo),
 #    each entry a file of the disk, c4ix-ncurses-ti-NAME, which c4ix.vfs.txt
 #    puts at /usr/share/terminfo/N/NAME.
-#  - libncurses, kept beside libc ($PB/lib/libncurses.c4l, and the 64-bit disk's
-#    $T/lib) for the ports that link with it.
+#  - libncurses, shared, linked here against libc: /lib/libncurses.c4s
+#    (c4ix-ncurses-libncurses.c4s), kept beside libc ($PB/lib, and the 64-bit
+#    disk's $T/lib) under its own name, which c4rlink records in what links
+#    with it (-l $PB/lib/libncurses.c4s -l $PB/lib/libc.c4s). The static
+#    libncurses.c4l is beside it.
 #  - ncurses's test programs in one, nctest (c4/tests/nctest.c), as
 #    c4ix-ncurses-nctest.c4r, which c4ix.vfs.txt names in /usr/lib/ncurses/test.
 NC_TERMINFO () {
@@ -20,15 +23,17 @@ NC_TERMINFO () {
 case "$1" in
 c4ix)
     # make's objects (c4.mk), and the libc kept from the last time C4IX was built
-    rm -f $DISK/c4ix-ncurses-*.c4r
+    rm -f $DISK/c4ix-ncurses-*.c4r $DISK/c4ix-ncurses-*.c4s
     if [ -f .ncurses/terminfo/c/c4ix ]; then
         say "ncurses's terminfo for C4IX"
         NC_TERMINFO $DISK
     fi
-    if [ -f .ncurses/libncurses.c4l ] && [ -f .ncurses/test/nctest.c4o ] && [ -f $PB/lib/libc.c4s ]; then
-        say "linking ncurses's tests (nctest) for C4IX"
+    if [ -f .ncurses/pic/lib_initscr.c4o ] && [ -f .ncurses/test/nctest.c4o ] && [ -f $PB/lib/libc.c4s ]; then
+        say "linking libncurses (shared) and ncurses's tests (nctest) for C4IX"
         keep .ncurses/libncurses.c4l lib/libncurses.c4l
-        ./c4rlink32 .ncurses/test/*.c4o .ncurses/libncurses.c4l -l $PB/lib/libc.c4s -o $DISK/c4ix-ncurses-nctest.c4r > /dev/null
+        ./c4rlink32 -r .ncurses/pic/*.c4o -l $PB/lib/libc.c4s -o $PB/lib/libncurses.c4s > /dev/null
+        cp $PB/lib/libncurses.c4s $DISK/c4ix-ncurses-libncurses.c4s
+        ./c4rlink32 .ncurses/test/*.c4o -l $PB/lib/libncurses.c4s -l $PB/lib/libc.c4s -o $DISK/c4ix-ncurses-nctest.c4r > /dev/null
     fi ;;
 c4ix64)
     # the 64-bit disk compiles everything again, with lc64 ($LC), JOBS at once
@@ -43,11 +48,20 @@ c4ix64)
     par "$NCF -D BUILDING_NCURSES" ncr_ $NC/ncurses/trace $(ncu trace)
     par "$NCF -D BUILDING_NCURSES" ncg_ $NC/c4/ncurses $(ncu gen)
     $LINK -r $T/ncb_*.c4o $T/nct_*.c4o $T/nci_*.c4o $T/ncr_*.c4o $T/ncg_*.c4o -o $T/lib/libncurses.c4l > /dev/null
+    # ... and shared, as above
+    NCP="$NCF -fpic -D __C4IX_SHLIB=1 -D BUILDING_NCURSES"
+    par "$NCP" ncsb_ $NC/ncurses/base $(ncu base)
+    par "$NCP" ncst_ $NC/ncurses/tty $(ncu tty)
+    par "$NCP" ncsi_ $NC/ncurses/tinfo $(ncu tinfo)
+    par "$NCP" ncsr_ $NC/ncurses/trace $(ncu trace)
+    par "$NCP" ncsg_ $NC/c4/ncurses $(ncu gen)
+    $LINK -r $T/ncsb_*.c4o $T/ncst_*.c4o $T/ncsi_*.c4o $T/ncsr_*.c4o $T/ncsg_*.c4o -l $T/lib/libc.c4s -o $T/lib/libncurses.c4s > /dev/null
+    cp $T/lib/libncurses.c4s "$OUT/c4ix-ncurses-libncurses.c4s"
     for t in $(ncu tests); do
         par "$NCF -I $NC/test -D main=${t}_main" nctest_ $NC/test $t
     done
     par "$NCF -I $NC/test" nctest_ $NC/test dump_window
     par "$NCF" nctest_ $NC/c4/tests nctest
-    $LINK $T/nctest_*.c4o $T/lib/libncurses.c4l -l $T/lib/libc.c4s -o "$OUT/c4ix-ncurses-nctest.c4r" > /dev/null
+    $LINK $T/nctest_*.c4o -l $T/lib/libncurses.c4s -l $T/lib/libc.c4s -o "$OUT/c4ix-ncurses-nctest.c4r" > /dev/null
     NC_TERMINFO "$OUT" ;;
 esac

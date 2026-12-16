@@ -6,10 +6,15 @@
 # libncurses is upstream's units, as they are, narrow characters only (no
 # ncursesw), compiled by c4lc against C4IX's libc. configure ran once, on the
 # host, for 32 bits; what it made is in c4/include (the headers) and c4/ncurses
-# (the units it generates), and c4/README.md says how. The library is
-# .ncurses/libncurses.c4l, every unit in one object, which a program links
-# whole: c4rlink keeps only the functions it reaches. c4/units.txt lists the
-# units, for this and for c4-images.sh's 64-bit build.
+# (the units it generates), and c4/README.md says how. c4/units.txt lists the
+# units, for this and for c4-images.sh's 64-bit build. The library is twice:
+# - shared, /lib/libncurses.c4s, which programs use (c4rlink -l): the units
+#   compiled -fpic (.ncurses/pic), so its code is loaded once for every
+#   program. c4-images.sh links it, since it names libc's (c4rlink -l
+#   libc.c4s), which the images' build makes. __C4IX_SHLIB: libc's stdin,
+#   stdout and stderr by function, a -fpic library using no other's globals;
+# - static, .ncurses/libncurses.c4l, every unit in one object, which a program
+#   links whole: c4rlink keeps only the functions it reaches.
 NC        := ports/ncurses
 nc_units   = $(shell sed -n 's/^$(1): //p' $(NC)/c4/units.txt)
 NC_BASE   := $(call nc_units,base)
@@ -31,6 +36,15 @@ define NC_RULE
 	@rm -f .ncurses/$$*.pp.c
 endef
 $(foreach d,$(NC)/ncurses/base $(NC)/ncurses/tty $(NC)/ncurses/tinfo $(NC)/ncurses/trace $(NC)/c4/ncurses,$(eval $(call NC_RULE,$(d))))
+
+NC_PIC    := $(subst -fno-builtin -c,-fno-builtin -fpic -c -D __C4IX_SHLIB=1,$(NC_CC))
+define NC_PICRULE
+.ncurses/pic/%.c4o: $(1)/%.c $$(NC_HDRS) $$(C4LC_LISP) .img_g | $$(LC32_BIN)
+	@mkdir -p .ncurses/pic
+	$$(NC_PIC) $$< $$@ > /dev/null
+	@rm -f .ncurses/pic/$$*.pp.c
+endef
+$(foreach d,$(NC)/ncurses/base $(NC)/ncurses/tty $(NC)/ncurses/tinfo $(NC)/ncurses/trace $(NC)/c4/ncurses,$(eval $(call NC_PICRULE,$(d))))
 
 .ncurses/libncurses.c4l: $(NC_UNITS:%=.ncurses/%.c4o) | c4rlink32
 	./c4rlink32 -r $(NC_UNITS:%=.ncurses/%.c4o) -o $@ > /dev/null
@@ -54,7 +68,7 @@ NC_TCC    := $(call lc32,-c 400000) -O $(IMG_G) -conforming -fno-builtin -c $(NC
 	$(NC_TCC) $< $@ > /dev/null
 	@rm -f .ncurses/test/nctest.pp.c
 NC_TOBJS  := $(NC_TESTS:%=.ncurses/test/%.c4o) .ncurses/test/dump_window.c4o .ncurses/test/nctest.c4o
-ncurses-objs: .ncurses/libncurses.c4l $(NC_TOBJS)
+ncurses-objs: .ncurses/libncurses.c4l $(NC_UNITS:%=.ncurses/pic/%.c4o) $(NC_TOBJS)
 PORT_OBJS += ncurses-objs
 PHONY += ncurses-objs
 
@@ -101,7 +115,7 @@ PHONY += ncurses-terminfo
                   $(NC_TESTS:%=$(NC)/test/%.c) $(NC)/test/dump_window.c
 
 # test-ncurses: c4/tests/test-ncurses.mjs (c4/tests/README.md)
-test-ncurses: ncurses-host ncurses-terminfo c4bb-images c4pc-host
+test-ncurses: ncurses-host ncurses-terminfo c4bb-images c4pc-host c4pc-host64w .c4pc/disk64.tar
 	node $(NC)/c4/tests/test-ncurses.mjs
 PORT_TESTS += test-ncurses
 PHONY += test-ncurses

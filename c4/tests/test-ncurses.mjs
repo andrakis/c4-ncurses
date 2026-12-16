@@ -5,12 +5,13 @@
 //             src/c4bb/web/panels.js's Terminal
 //   desktop   the desktop's Terminal (textgrid.c), the one the desktop opens
 //   c4pc      the c4pc console: c4pc-host's vterm.h (--vt-live), with the MMU
+//   c4pc64    the 64-bit system, the files only: their text goes to no screen
 // In each: demo_terminfo and test_arrays write files that must be gcc's byte for
 // byte (crc32), the whole terminfo database read; then the full-screen ones,
 // whose screens must be gcc's at each step, drawn by panels.js's Terminal at the
 // size the terminal has, and which must leave the shell's screen as it was.
 //
-//   node ports/ncurses/c4/tests/test-ncurses.mjs [page] [desktop] [c4pc]   (from c4's root)
+//   node ports/ncurses/c4/tests/test-ncurses.mjs [page] [desktop] [c4pc] [c4pc64]   (from c4's root)
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, openSync, closeSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
@@ -22,7 +23,7 @@ import { GuiDevice, CMD } from '../../../../libjs/gui-device.js';
 import { typeBytes } from '../../../../libjs/keys.js';
 import { requireSlot } from '../../../../libjs/hostlock.mjs';
 import { Terminal } from '../../../../src/c4bb/web/panels.js';
-import { DIR, files, screens } from './script.mjs';
+import { DIR, files, pair, screens } from './script.mjs';
 
 requireSlot('test-ncurses');
 const C4 = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -54,11 +55,12 @@ const cmdline = (prog, args) => [`${DIR}/${prog}`, ...args].join(' ');
 
 // ---- gcc's builds, the reference ----
 // The files: each program run with C4IX's database (TERMINFO), its output kept
-const fileRefs = files.map(f => {
+const fileRef = f => {
   const b = execFileSync(join(HOST, f.prog), f.args, { cwd: T, env: { ...process.env, TERM: 'c4ix', TERMINFO }, timeout: 60000 });
   writeFileSync(join(T, `host-${f.out}`), b);
   return { ...f, crc: `${crc32(b)} ${b.length}` };
-});
+};
+const fileRefs = files.map(fileRef), pairRefs = pair.map(fileRef);
 fileRefs.forEach(f => check(f.crc.split(' ')[1] > 0, `gcc's ${f.prog}: ${f.crc.split(' ')[1]} bytes, crc32 ${f.crc.split(' ')[0]}`));
 
 // A full-screen one under a pty (hostnc.py), its screen after each step as
@@ -136,6 +138,17 @@ async function run(name, io) {
     check(m && `${m[1]} ${m[2]}` === f.crc, `${name}: ${f.what}, its file gcc's (crc32 ${f.crc})`, m ? m[0] : (io.screen() || []).join('\n'));
     await io.wait(() => atPrompt(io), 60000);
   }
+  // two at once, each writing its own file
+  const crcOf = out => {
+    const re = new RegExp(`(?:^|\\$ )([0-9a-f]{8}) (\\d+) ${out.replace('.', '\\.')}$`);
+    const m = (io.screen() || []).map(l => re.exec(l)).filter(Boolean).pop();
+    return m && `${m[1]} ${m[2]}`;
+  };
+  io.type(`${pairRefs.map(f => `${cmdline(f.prog, f.args)} > ${f.out}`).join(' | ')}; ${pairRefs.map(f => `crc32 ${f.out}`).join('; ')}\n`);
+  await io.wait(() => pairRefs.every(f => crcOf(f.out)), 600000);
+  check(pairRefs.every(f => crcOf(f.out) === f.crc), `${name}: two demo_terminfos at once, each file gcc's (${pairRefs.map(f => f.crc).join(', ')})`,
+        (io.screen() || []).join('\n'));
+  await io.wait(() => atPrompt(io), 60000);
   // the full-screen ones
   for (const s of screens) {
     const ref = reference(s, io.rows, io.cols);
@@ -263,6 +276,29 @@ if (want('c4pc')) {
   await io.wait(() => exited, 60000);
   if (!exited) p.kill('SIGKILL');
   closeSync(log);
+}
+
+// ---- the 64-bit system (c4pc's 64-bit disk, c4pc-host64w), where an int is 64
+// bits and the units are compiled again: the files, on one processor and on four
+if (want('c4pc64')) {
+  const disk = join(C4, '.c4pc/disk64');
+  const all = [...fileRefs, ...pairRefs];
+  const input = [...fileRefs.map(f => `${cmdline(f.prog, f.args)} > ${f.out}`),
+    pairRefs.map(f => `${cmdline(f.prog, f.args)} > ${f.out}`).join(' | '),
+    ...all.map(f => `crc32 ${f.out}`), 'shutdown', ''].join('\n');
+  for (const cpus of [1, 4]) {
+    let out = '';
+    try {
+      out = execFileSync(join(C4, 'c4pc-host64w'), ['-s', '--mmu', '--cpus', String(cpus), '-hz', '200', '-m', '128', '-d', disk, join(disk, 'c4ix.c4r')],
+        { cwd: C4, input, timeout: 600000, maxBuffer: 1 << 26, stdio: ['pipe', 'pipe', 'ignore'] }).toString('latin1');
+    } catch (e) { out = (e.stdout || '').toString('latin1') + `\n${e.message}`; }
+    writeFileSync(join(T, `c4pc64-${cpus}.log`), out);
+    for (const f of all) {
+      const m = new RegExp(`([0-9a-f]{8}) (\\d+) ${f.out.replace('.', '\\.')}`).exec(out);
+      check(m && `${m[1]} ${m[2]}` === f.crc, `c4pc64: ${cpus} CPU${cpus > 1 ? 's' : ''}: ${f.what || 'one of two demo_terminfos at once'}, its file gcc's (crc32 ${f.crc})`,
+            m ? m[0] : out.slice(-600));
+    }
+  }
 }
 
 // ---- the desktop's Terminal: the one the desktop opens, its grid read back

@@ -18,12 +18,18 @@ In each of C4IX's terminals:
   desktop opens, whose grid is read back from the text the desktop draws.
 - **c4pc**: the c4pc console. C4IX on c4pc-host, `-i` for the keys, with
   `--vt-live` writing its `vterm.h` screen as it changes.
+- **c4pc64**: no terminal, the files only. The 64-bit system on c4pc-host64w,
+  with one processor and with four: there an `int` is 64 bits, and the library
+  and the programs are compiled again (`c4-images.sh`).
 
 the runner checks:
 
 - **The database.** `demo_terminfo -x` prints every capability of each of
   the 16 entries C4IX has (`/usr/share/terminfo`), and `test_arrays` the
   library's own tables, into files; `crc32` must give gcc's CRC and size.
+- **Two at once.** Two `demo_terminfo`s in a pipeline read the entries in
+  opposite orders: they run the same copy of `/lib/libncurses.c4s`'s code, each
+  with its own copy of its data, and each must write gcc's file.
 - **The screen.** firstlast (overlapping windows, erase, clrtoeol,
   clrtobot), hanoi (three tiles moved by hand, in colour), background (the
   background character and colour pairs) and testaddch (attributes) run with

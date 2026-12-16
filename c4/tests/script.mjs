@@ -12,6 +12,16 @@ export const files = [
   { prog: 'demo_terminfo', args: ['-x', ...TERMS], out: 'nc-dt.txt', what: 'demo_terminfo -x reads all 16 entries' },
   { prog: 'test_arrays', args: [], out: 'nc-ta.txt', what: 'test_arrays prints the library\'s tables' },
 ];
+// Two at once, as a pipeline (which neither reads): they share the code of
+// /lib/libncurses.c4s, and each has its own copy of its data, cur_term and the
+// rest. Entries in opposite orders, many times over, so that each is reading
+// another than the other is. The whole line typed must stay under 255
+// characters: the desktop's Terminal takes no more.
+const SOME = ['c4ix', 'linux', 'tmux', 'xterm'];
+export const pair = [
+  { prog: 'demo_terminfo', args: ['-r', '9', '-x', ...SOME], out: 'nc-p1.txt' },
+  { prog: 'demo_terminfo', args: ['-r', '9', '-x', ...SOME.slice().reverse()], out: 'nc-p2.txt' },
+];
 
 // Full-screen ones, with TERM=c4ix: the keys a step at a time, and at each step
 // C4IX's screen must be gcc's. quit: the keys that end it (none: it ends by
