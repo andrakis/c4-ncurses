@@ -52,6 +52,12 @@ const crc32 = b => {
   return ((c ^ -1) >>> 0).toString(16).padStart(8, '0');
 };
 const cmdline = (prog, args) => [`${DIR}/${prog}`, ...args].join(' ');
+// C4IX's run of a file's program: its output to the file, and its stderr away
+// from the terminal, as gcc's is (a pipe, fileRef): with stdout no terminal,
+// setupterm takes the size from stderr (lib_setup.c, "Allow output
+// redirection"), and the terminal's 25 rows would be in the file, not the
+// database's 24 -- as on Linux, since C4IX's isatty says no to a file
+const toFile = f => `${cmdline(f.prog, f.args)} > ${f.out} 2> /dev/null`;
 
 // ---- gcc's builds, the reference ----
 // The files: each program run with C4IX's database (TERMINFO), its output kept
@@ -133,7 +139,7 @@ async function run(name, io) {
     // at the start of a line, or after the prompt where a console does not echo (c4pc's)
     const re = new RegExp(`(?:^|\\$ )([0-9a-f]{8}) (\\d+) ${f.out.replace('.', '\\.')}$`);
     let m = null;
-    io.type(`${cmdline(f.prog, f.args)} > ${f.out}; crc32 ${f.out}\n`);
+    io.type(`${toFile(f)}; crc32 ${f.out}\n`);
     await io.wait(() => (m = (io.screen() || []).map(l => re.exec(l)).filter(Boolean).pop()), 600000);
     check(m && `${m[1]} ${m[2]}` === f.crc, `${name}: ${f.what}, its file gcc's (crc32 ${f.crc})`, m ? m[0] : (io.screen() || []).join('\n'));
     await io.wait(() => atPrompt(io), 60000);
@@ -144,7 +150,7 @@ async function run(name, io) {
     const m = (io.screen() || []).map(l => re.exec(l)).filter(Boolean).pop();
     return m && `${m[1]} ${m[2]}`;
   };
-  io.type(`${pairRefs.map(f => `${cmdline(f.prog, f.args)} > ${f.out}`).join(' | ')}; ${pairRefs.map(f => `crc32 ${f.out}`).join('; ')}\n`);
+  io.type(`${pairRefs.map(toFile).join(' | ')}; ${pairRefs.map(f => `crc32 ${f.out}`).join('; ')}\n`);
   await io.wait(() => pairRefs.every(f => crcOf(f.out)), 600000);
   check(pairRefs.every(f => crcOf(f.out) === f.crc), `${name}: two demo_terminfos at once, each file gcc's (${pairRefs.map(f => f.crc).join(', ')})`,
         (io.screen() || []).join('\n'));
@@ -283,8 +289,7 @@ if (want('c4pc')) {
 if (want('c4pc64')) {
   const disk = join(C4, '.c4pc/disk64');
   const all = [...fileRefs, ...pairRefs];
-  const input = [...fileRefs.map(f => `${cmdline(f.prog, f.args)} > ${f.out}`),
-    pairRefs.map(f => `${cmdline(f.prog, f.args)} > ${f.out}`).join(' | '),
+  const input = [...fileRefs.map(toFile), pairRefs.map(toFile).join(' | '),
     ...all.map(f => `crc32 ${f.out}`), 'shutdown', ''].join('\n');
   for (const cpus of [1, 4]) {
     let out = '';
