@@ -1,0 +1,12 @@
+# c4/headers.txt -- the headers c4's image builds put in C4IX's
+# /usr/include/libc, where c99 looks (c4's tools/port-headers.sh): what
+# ncurses's `make install.includes` puts in /usr/include, so a program built
+# inside C4IX with c99 ... -lncurses (/lib/libncurses.c4s) has them. ncurses.h
+# is curses.h, as upstream's link to it is. A line is a file, from this
+# directory, then the name it has there if not its own.
+c4/include/curses.h
+c4/include/curses.h ncurses.h
+c4/include/ncurses_dll.h
+c4/include/term.h
+c4/include/termcap.h
+c4/include/unctrl.h
