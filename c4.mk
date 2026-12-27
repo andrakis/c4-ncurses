@@ -87,7 +87,8 @@ ncurses-host: $(NC_TESTS:%=.ncurses/host/%)
 PHONY += ncurses-host
 
 # The terminfo database, /usr/share/terminfo on the disk: compiled by the host's
-# tic from C4IX's own entry (src/c4ix/terminfo/c4ix.ti, in c4) and, from this
+# tic from C4IX's own entries (src/c4ix/terminfo/c4ix.ti, in c4: c4ix and
+# c4ix-256color) and, from this
 # ncurses's misc/terminfo.src, the entries a login is likely to bring in TERM
 NC_TERMS  := ansi dumb linux putty putty-256color screen screen-256color tmux tmux-256color \
              vt100 vt102 vt220 xterm xterm-256color xterm-color
@@ -101,7 +102,7 @@ NC_SP     := $(NC_COMMA:,=) $(NC_COMMA:,=)
 	rm -rf .ncurses/terminfo && mkdir -p .ncurses/terminfo
 	tic -x -o .ncurses/terminfo -e $(subst $(NC_SP),$(NC_COMMA),$(strip $(NC_TERMS))) $(NC)/misc/terminfo.src
 	tic -x -o .ncurses/terminfo src/c4ix/terminfo/c4ix.ti
-	@for t in c4ix $(NC_TERMS); do f=$$(ls .ncurses/terminfo/*/$$t); \
+	@for t in c4ix c4ix-256color $(NC_TERMS); do f=$$(ls .ncurses/terminfo/*/$$t); \
 	    if [ $$(stat -c %s $$f) -gt 4096 ]; then \
 	        echo "ncurses: $$t is $$(stat -c %s $$f) bytes with -x, more than libncurses reads: without its extended capabilities"; \
 	        tic -o .ncurses/terminfo -e $$t $(NC)/misc/terminfo.src || exit 1; \

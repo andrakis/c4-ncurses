@@ -25,7 +25,7 @@ In each of C4IX's terminals:
 the runner checks:
 
 - **The database.** `demo_terminfo -x` prints every capability of each of
-  the 16 entries C4IX has (`/usr/share/terminfo`), and `test_arrays` the
+  the 17 entries C4IX has (`/usr/share/terminfo`), and `test_arrays` the
   library's own tables, into files; `crc32` must give gcc's CRC and size.
 - **Two at once.** Two `demo_terminfo`s in a pipeline read the entries in
   opposite orders: they run the same copy of `/lib/libncurses.c4s`'s code, each

@@ -6,10 +6,10 @@ export const DIR = '/usr/lib/ncurses/test';
 // The terminfo database: every entry C4IX has, read by demo_terminfo (all its
 // capabilities, extended ones too) and written to a file, which must be gcc's
 // byte for byte. test_arrays the same, for the library's own tables.
-export const TERMS = ['c4ix', 'ansi', 'dumb', 'linux', 'putty', 'putty-256color', 'screen', 'screen-256color',
+export const TERMS = ['c4ix', 'c4ix-256color', 'ansi', 'dumb', 'linux', 'putty', 'putty-256color', 'screen', 'screen-256color',
   'tmux', 'tmux-256color', 'vt100', 'vt102', 'vt220', 'xterm', 'xterm-256color', 'xterm-color'];
 export const files = [
-  { prog: 'demo_terminfo', args: ['-x', ...TERMS], out: 'nc-dt.txt', what: 'demo_terminfo -x reads all 16 entries' },
+  { prog: 'demo_terminfo', args: ['-x', ...TERMS], out: 'nc-dt.txt', what: 'demo_terminfo -x reads all 17 entries' },
   { prog: 'test_arrays', args: [], out: 'nc-ta.txt', what: 'test_arrays prints the library\'s tables' },
 ];
 // Two at once, as a pipeline (which neither reads): they share the code of

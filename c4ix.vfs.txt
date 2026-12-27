@@ -1,5 +1,6 @@
 # ncurses (ports/ncurses): nothing in /bin. The terminfo database, which
-# curses programs read for $TERM: C4IX's own c4ix, and what a login over ssh
+# curses programs read for $TERM: C4IX's own c4ix and c4ix-256color (the
+# desktop's Terminal), and what a login over ssh
 # is likely to bring (tic's letter directories, as the host's /usr/share/terminfo).
 # And the library, shared: what a program linked with it loads.
 #@in /lib
@@ -10,6 +11,7 @@ terminfo/:
 		ansi: c4ix-ncurses-ti-ansi
 	c/:
 		c4ix: c4ix-ncurses-ti-c4ix
+		c4ix-256color: c4ix-ncurses-ti-c4ix-256color
 	d/:
 		dumb: c4ix-ncurses-ti-dumb
 	l/:
