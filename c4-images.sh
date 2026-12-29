@@ -11,6 +11,12 @@
 #    libncurses.c4l is beside it.
 #  - ncurses's test programs in one, nctest (c4/tests/nctest.c), as
 #    c4ix-ncurses-nctest.c4r, which c4ix.vfs.txt names in /usr/lib/ncurses/test.
+#  - At 64 bits, libncurses twice (plan-lp64 L8a), as libc is (c4's
+#    src/c4ix/libc/README.md, "Two copies"): ILP64, as above, and LP64 (c4lc
+#    -mlp64, a 4-byte int), $T/lib/lp64/libncurses.c4s and .c4l, against
+#    /lib/lp64/libc.c4s. The shared one is c4ix-lp64-libncurses.c4s, which
+#    disk64.sh puts at /lib/lp64/libncurses.c4s, what an LP64 program linked
+#    with it loads. PORTS_LP64=1 builds nctest LP64, against the LP64 copies.
 NC_TERMINFO () {
     rm -f "$1"/c4ix-ncurses-ti-*
     # the entries c4ix.vfs.txt names: not tic's links for their aliases
@@ -57,11 +63,31 @@ c4ix64)
     par "$NCP" ncsg_ $NC/c4/ncurses $(ncu gen)
     $LINK -r $T/ncsb_*.c4o $T/ncst_*.c4o $T/ncsi_*.c4o $T/ncsr_*.c4o $T/ncsg_*.c4o -l $T/lib/libc.c4s -o $T/lib/libncurses.c4s > /dev/null
     cp $T/lib/libncurses.c4s "$OUT/c4ix-ncurses-libncurses.c4s"
+    # ... and LP64 (plan-lp64 L8a): the same compiles -mlp64, in $T/lp64,
+    # the libraries in $T/lib/lp64 beside libc's LP64 copy
+    say "ncurses, at 64 bits: the LP64 copy (-mlp64)"
+    mkdir -p $T/lp64 $T/lib/lp64
+    par "-mlp64 $NCF -D BUILDING_NCURSES" lp64/ncb_ $NC/ncurses/base $(ncu base)
+    par "-mlp64 $NCF -D BUILDING_NCURSES" lp64/nct_ $NC/ncurses/tty $(ncu tty)
+    par "-mlp64 $NCF -D BUILDING_NCURSES" lp64/nci_ $NC/ncurses/tinfo $(ncu tinfo)
+    par "-mlp64 $NCF -D BUILDING_NCURSES" lp64/ncr_ $NC/ncurses/trace $(ncu trace)
+    par "-mlp64 $NCF -D BUILDING_NCURSES" lp64/ncg_ $NC/c4/ncurses $(ncu gen)
+    $LINK -r $T/lp64/ncb_*.c4o $T/lp64/nct_*.c4o $T/lp64/nci_*.c4o $T/lp64/ncr_*.c4o $T/lp64/ncg_*.c4o -o $T/lib/lp64/libncurses.c4l > /dev/null
+    par "-mlp64 $NCP" lp64/ncsb_ $NC/ncurses/base $(ncu base)
+    par "-mlp64 $NCP" lp64/ncst_ $NC/ncurses/tty $(ncu tty)
+    par "-mlp64 $NCP" lp64/ncsi_ $NC/ncurses/tinfo $(ncu tinfo)
+    par "-mlp64 $NCP" lp64/ncsr_ $NC/ncurses/trace $(ncu trace)
+    par "-mlp64 $NCP" lp64/ncsg_ $NC/c4/ncurses $(ncu gen)
+    $LINK -r $T/lp64/ncsb_*.c4o $T/lp64/ncst_*.c4o $T/lp64/ncsi_*.c4o $T/lp64/ncsr_*.c4o $T/lp64/ncsg_*.c4o -l $T/lib/lp64/libc.c4s -o $T/lib/lp64/libncurses.c4s > /dev/null
+    cp $T/lib/lp64/libncurses.c4s "$OUT/c4ix-lp64-libncurses.c4s"
+    # the tests, ILP64, or with PORTS_LP64=1 LP64 against the LP64 copies
+    NTM= NTP=nctest_ NTL=$T/lib
+    [ "${PORTS_LP64:-}" = 1 ] && { NTM=-mlp64 NTP=lp64/nctest_ NTL=$T/lib/lp64; say "ncurses's tests (nctest) LP64"; }
     for t in $(ncu tests); do
-        par "$NCF -I $NC/test -D main=${t}_main" nctest_ $NC/test $t
+        par "$NTM $NCF -I $NC/test -D main=${t}_main" $NTP $NC/test $t
     done
-    par "$NCF -I $NC/test" nctest_ $NC/test dump_window
-    par "$NCF" nctest_ $NC/c4/tests nctest
-    $LINK $T/nctest_*.c4o -l $T/lib/libncurses.c4s -l $T/lib/libc.c4s -o "$OUT/c4ix-ncurses-nctest.c4r" > /dev/null
+    par "$NTM $NCF -I $NC/test" $NTP $NC/test dump_window
+    par "$NTM $NCF" $NTP $NC/c4/tests nctest
+    $LINK $T/${NTP}*.c4o -l $NTL/libncurses.c4s -l $NTL/libc.c4s -o "$OUT/c4ix-ncurses-nctest.c4r" > /dev/null
     NC_TERMINFO "$OUT" ;;
 esac

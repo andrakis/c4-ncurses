@@ -112,7 +112,7 @@ PORT_OBJS += ncurses-terminfo
 PHONY += ncurses-terminfo
 # c4pc's 64-bit disk (src/c4pc/disk64.sh) compiles the units again and takes
 # the same terminfo: what it needs from here
-.c4pc/disk64.tar: .ncurses/terminfo/c/c4ix $(NC)/c4/units.txt $(NC_SRCS) $(NC)/c4/tests/nctest.c \
+.c4pc/disk64.tar: .ncurses/terminfo/c/c4ix $(NC)/c4/units.txt $(NC_SRCS) $(NC)/c4/tests/nctest.c $(NC)/c4-images.sh \
                   $(NC_TESTS:%=$(NC)/test/%.c) $(NC)/test/dump_window.c
 
 # test-ncurses: c4/tests/test-ncurses.mjs (c4/tests/README.md)
