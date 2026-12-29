@@ -34,6 +34,21 @@ number was 32767, not -1. The port is:
   It is also there as a static library, `libncurses.c4l`, every unit in one
   object, which a program links whole: c4rlink keeps only what it reaches,
   about 650 KB of it for a program that calls `initscr`.
+- **Two copies at 64 bits.** C4IX's 64-bit disk (c4's `src/c4pc/disk64.sh`,
+  this repository's `c4-images.sh c4ix64`) has libncurses twice, as it has
+  libc (c4's `src/c4ix/libc/README.md`, "Two copies"): ILP64, where an `int`
+  is the 8-byte word, `/lib/libncurses.c4s`; and LP64 (c4lc `-mlp64`, a
+  4-byte `int`, plan-lp64 L8a), `/lib/lp64/libncurses.c4s`, against
+  `/lib/lp64/libc.c4s`, what an LP64 program linked with it loads (c4rlink
+  writes `/lib/lp64/`; C4IX's `cc -mlp64 ... -lncurses` finds it, as it
+  looks in the `lp64/` directories first). The static one is there twice too, in the build's
+  `.c4pc/d64/lib` and `lib/lp64`. The same sources and headers serve both:
+  configure's 32-bit `curses.h` has chtype and mmask_t `unsigned` (4 bytes
+  under `-mlp64`, as gcc -m64's) and `NCURSES_TPARM_ARG` an `intptr_t`, and
+  nothing in the port took an `int` for a word but `read_entry.c`'s 32-bit
+  numbers (above), whose sign is right in either model. With c4's `PORTS_LP64=1` the
+  disk's tests (nctest) are built LP64, against the LP64 copies, so
+  test-ncurses's `c4pc64` runs them.
 - **The terminfo database**, `/usr/share/terminfo`: compiled by the build host's
   own `tic`, from C4IX's `c4ix` entry (c4's `src/c4ix/terminfo/c4ix.ti`) and,
   from this ncurses's `misc/terminfo.src`, the terminals a login over ssh is

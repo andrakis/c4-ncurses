@@ -20,7 +20,9 @@ In each of C4IX's terminals:
   `--vt-live` writing its `vterm.h` screen as it changes.
 - **c4pc64**: no terminal, the files only. The 64-bit system on c4pc-host64w,
   with one processor and with four: there an `int` is 64 bits, and the library
-  and the programs are compiled again (`c4-images.sh`).
+  and the programs are compiled again (`c4-images.sh`). When c4 made the disk
+  with `PORTS_LP64=1`, nctest is LP64 (`-mlp64`, a 4-byte `int`), linked with
+  `/lib/lp64/libncurses.c4s` (plan-lp64 L8a).
 
 the runner checks:
 
